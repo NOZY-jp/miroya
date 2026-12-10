@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">みろや</string>
+    <string name="placeholder_title">みろや</string>
+    <string name="placeholder_body">ここに画面を実装します。</string>
+    <string name="placeholder_note">プロジェクト骨格のみの状態です。</string>
+</resources>

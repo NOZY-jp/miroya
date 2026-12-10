@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 端末がライトテーマのときの画面テーマ。描画は Compose 側で行う。 -->
+    <style name="Theme.Miroya" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
