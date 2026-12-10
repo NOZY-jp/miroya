@@ -6,6 +6,11 @@ import jp.nozy.miroya.domain.StopOutcome
 import jp.nozy.miroya.service.AlarmForegroundCoordinator
 import java.time.Instant
 
+/** 停止要求の入り口。画面から 1 件だけ止めるときに使う（AC2 / AC9）。 */
+fun interface FiringStopRequest {
+    suspend fun stop(occurrenceId: String, now: Instant): StopOutcome
+}
+
 /**
  * 発火中のアラームを止めるときの入り口（§3）。
  *
@@ -30,9 +35,9 @@ fun interface FiringStop {
 class AlarmStopUseCase(
     private val repository: AlarmRepository,
     private val coordinator: AlarmForegroundCoordinator,
-) : FiringStop {
+) : FiringStop, FiringStopRequest {
 
-    suspend fun stop(occurrenceId: String, now: Instant): StopOutcome {
+    override suspend fun stop(occurrenceId: String, now: Instant): StopOutcome {
         val outcome = repository.stop(occurrenceId, now)
         coordinator.stop(occurrenceId)
         return outcome
