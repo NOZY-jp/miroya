@@ -57,6 +57,17 @@ class ExactAlarmRecoveryTest {
     }
 
     @Test
+    fun restoresOnlyOnceWhenTheScreenIsRecreated() = runBlocking {
+        // 起動と回転で画面が作り直されても、復元は 1 回だけ（AC6 の取りこぼしと二重登録の防止）。
+        // 同じインスタンスを画面の作り直しの間で共有する前提をここで固定する。
+        recovery.onResume(exactAlarmGranted = true, now = now)
+        recovery.onResume(exactAlarmGranted = true, now = now.plusSeconds(1))
+        recovery.onResume(exactAlarmGranted = true, now = now.plusSeconds(2))
+
+        assertEquals(1, calls.size)
+    }
+
+    @Test
     fun restoresAgainAfterThePermissionIsLostAndRecovered() = runBlocking {
         recovery.onResume(exactAlarmGranted = true, now = now)
         recovery.onResume(exactAlarmGranted = false, now = now.plusSeconds(30))

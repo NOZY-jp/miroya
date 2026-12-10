@@ -77,6 +77,22 @@ class MiroyaAppTest {
     }
 
     @Test
+    fun pressingBackOnTheFirstGuideMarksItShownAndShowsTheList() {
+        // 戻るキーで閉じても初回案内は済みにする（次の起動で繰り返さない）。
+        val store = InMemoryFirstRunStore()
+        setApp(store = store)
+        composeRule.onNodeWithText(str(R.string.permissions_title)).assertIsDisplayed()
+
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(str(R.string.list_title)).assertIsDisplayed()
+        assertTrue(store.isPermissionsShown())
+    }
+
+    @Test
     fun startsOnTheListWhenTheGuideWasAlreadyShown() {
         setApp(store = InMemoryFirstRunStore(shown = true))
 

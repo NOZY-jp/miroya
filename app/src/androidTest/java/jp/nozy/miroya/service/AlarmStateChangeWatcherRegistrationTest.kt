@@ -4,8 +4,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -55,6 +57,31 @@ class AlarmStateChangeWatcherRegistrationTest {
         send()
         Thread.sleep(500)
         assertEquals("解除後も受信している", 1, received.get())
+    }
+
+    @Test
+    fun receivesASystemStyleBroadcastFromAnotherUid() {
+        // Android 14 の USER_PRESENT は SystemUI など別アプリ UID から届く。
+        // NOT_EXPORTED のままだとロック解除を拾えず、B を再表示できない。
+        val received = AtomicInteger()
+        val watcher = AlarmStateChangeWatcher(
+            registrar = ContextReceiverRegistrar(context, actions = listOf(action)),
+            onConditionsChanged = { received.incrementAndGet() },
+            actions = listOf(action),
+        )
+
+        watcher.start()
+        try {
+            // 別アプリ UID（テスト APK）から送る。NOT_EXPORTED のままだと届かない。
+            val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+                "run-as ${context.packageName}.test /system/bin/am broadcast --user 0 " +
+                    "-a $action -p ${context.packageName}",
+            )
+            ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+            assertTrue("別 UID からのブロードキャストを受信できていない", await { received.get() >= 1 })
+        } finally {
+            watcher.stop()
+        }
     }
 
     @Test

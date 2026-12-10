@@ -61,6 +61,47 @@ class VibrationControllerTest {
     }
 
     @Test
+    fun outOfOrderHeadInsertionKeepsOnePulseForTheBatch() {
+        // AC8 / AC14: 同じ発火バッチで後から先頭が届いても、再生中のパターンは再開しない。
+        controller.onActiveChanged(target)
+        val earlier = VibrationTarget("occ-0", vibrateNotification = true, vibrateOverlay = true)
+
+        controller.onActiveInserted(earlier)
+
+        assertEquals(1, engine.pulses.size)
+        assertEquals(0, engine.cancelCount)
+        assertEquals("occ-0", controller.activeTarget?.occurrenceId)
+
+        scheduler.advanceTo(30_000)
+        assertEquals(2, engine.pulses.size)
+    }
+
+    @Test
+    fun earlierHeadWithVibrationOffStopsTheRunningPulse() {
+        controller.onActiveChanged(target)
+        val earlierOff = VibrationTarget("occ-0", vibrateNotification = false, vibrateOverlay = false)
+
+        controller.onActiveInserted(earlierOff)
+
+        assertEquals(1, engine.cancelCount)
+        assertEquals(1, engine.pulses.size)
+        scheduler.advanceTo(60_000)
+        assertEquals(1, engine.pulses.size)
+    }
+
+    @Test
+    fun earlierHeadStartsPulseWhenPreviousHeadWasSilent() {
+        controller.onActiveChanged(target.copy(vibrateNotification = false, vibrateOverlay = false))
+        assertTrue(engine.pulses.isEmpty())
+        val earlierOn = VibrationTarget("occ-0", vibrateNotification = true, vibrateOverlay = true)
+
+        controller.onActiveInserted(earlierOn)
+
+        assertEquals(1, engine.pulses.size)
+        assertEquals("occ-0", controller.activeTarget?.occurrenceId)
+    }
+
+    @Test
     fun bothRoutesOnStillPlaysOnePatternPerCycle() {
         availability.notificationPathAvailable = true
         availability.overlayPathAvailable = true

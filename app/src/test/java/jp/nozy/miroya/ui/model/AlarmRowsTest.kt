@@ -91,9 +91,38 @@ class AlarmRowsTest {
             ),
         )
 
-        assertEquals(AlarmScheduleLabel.STOPPED, rows[0].schedule)
+        // 一度も鳴っていない無効な行を「停止済み」と呼ばない（鳴って止めた行と区別する）。
+        assertEquals(AlarmScheduleLabel.OFF, rows[0].schedule)
         assertEquals(AlarmScheduleLabel.STOPPED, rows[1].schedule)
         assertEquals(AlarmScheduleLabel.EXPIRED, rows[2].schedule)
+    }
+
+    @Test
+    fun keepsExpiredBeforeOffWhenTheRowIsAlsoDisabled() {
+        // 期限切れは理由が違うので、無効化より優先して示す。
+        val row = build(
+            listOf(
+                alarm(
+                    "expired",
+                    Instant.parse("2026-12-09T03:00:00Z"),
+                    state = AlarmState.EXPIRED,
+                    enabled = false,
+                ),
+            ),
+        ).single()
+
+        assertEquals(AlarmScheduleLabel.EXPIRED, row.schedule)
+    }
+
+    @Test
+    fun showsOffForARowThatWasTurnedOffBeforeFiring() {
+        val row = build(
+            listOf(alarm("off", Instant.parse("2026-12-10T03:00:00Z"), enabled = false)),
+        ).single()
+
+        assertEquals(AlarmScheduleLabel.OFF, row.schedule)
+        // 時刻そのものは出し続ける。
+        assertEquals("12:00", row.timeText)
     }
 
     @Test
