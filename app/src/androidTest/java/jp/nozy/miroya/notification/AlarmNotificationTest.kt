@@ -189,8 +189,7 @@ class AlarmNotificationTest {
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in requested)
         assertTrue(Manifest.permission.FOREGROUND_SERVICE in requested)
         assertTrue(Manifest.permission.FOREGROUND_SERVICE_SPECIAL_USE in requested)
-        // オーバーレイ（#6）と電池最適化の除外要求はまだ足さない。
-        assertTrue(Manifest.permission.SYSTEM_ALERT_WINDOW !in requested)
+        // 電池最適化の除外要求は使わない（§6）。
         assertTrue(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS !in requested)
     }
 }
