@@ -9,7 +9,7 @@
 | `overlay/OverlayPresenter` | 発火中の先頭 1 件を受け取る境界（#5 で用意） |
 | `overlay/OverlayController` | 表示可否の判断と 1 窓の管理。「停止」を停止経路へ渡す |
 | `overlay/OverlayWindow` | 表示の実行役（窓の追加・内容の差し替え・除去） |
-| `overlay/WindowManagerOverlayWindow` | `TYPE_APPLICATION_OVERLAY` の実装 |
+| `overlay/WindowManagerOverlayWindow` | `TYPE_APPLICATION_OVERLAY` の実装。窓と View の操作は必ずメインスレッドで行う |
 | `overlay/OverlayViewFactory` / `OverlayView` | View の組み立て。表示中は内容だけ差し替える |
 | `overlay/OverlayDesign` | 暗色半透明・時刻 1/3・停止 64dp・閉じない規則（View を作らずに決める） |
 | `overlay/SystemOverlayAvailability` | 許可（`canDrawOverlays`）とロック解除の状態 |
@@ -29,9 +29,14 @@
 
 ## 停止経路の統合（AC3 / AC8 / AC11）
 
-- B の「停止」は `AlarmStopUseCase` を通り、その 1 件の通知 A・B・振動を終了する。待機中の 1 件が残っていれば、同じ窓の中身を次の 1 件へ差し替える（閉じて開き直さない）。
+- B の「停止」は `AlarmStopUseCase` を通り、その 1 件の通知 A・B・振動を終了する。停止ボタンは表示した時点の 1 件に固定せず、押された時点で表示している 1 件（`OverlayController` が持つ最新の `occurrence_id`）を停止する。窓が無いときの停止操作は何もしない。待機中の 1 件が残っていれば、同じ窓の中身を次の 1 件へ差し替える（閉じて開き直さない）。
 - 通知 A の「停止」や、発火中の無効化・削除でも同じ経路を通るため、先頭の 1 件なら B も即座に消える。
 - 待機中の 1 件を止めても、表示中の先頭の B は消さない。
+
+## スレッド（AC2 / AC9）
+
+- 窓と View の操作は `WindowManagerOverlayWindow` の中でメインスレッドに寄せる。呼び出し元はアラーム受信（IO）・復元・停止・ロック解除（Default）などバックグラウンドなので、メインスレッドへ渡して完了を待ち、`show` は成否を返す。
+- すでにメインスレッドなら同期実行する。渡せない・待ち切れない場合も例外にせず false（`update` / `hide` は何もしない）にし、落とさない。
 
 ## 端末状態の変化（AC15 / AC2 / AC14）
 
