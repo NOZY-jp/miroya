@@ -40,6 +40,15 @@
 - 停止は必ず `AlarmStopUseCase` を通す。B の「停止」・通知 A の「停止」・無効化・削除で別々の後始末を書かない（AC3 / AC11）。
 - 見た目の規則（暗色半透明・時刻 1/3・停止 64dp・閉じない）は `OverlayDesign` に置き、`docs/overlay.md` と同期する。
 
+## 画面層（`ui/`、仕様 §1・§5・§6）
+
+- 画面は状態とコールバックだけを受け取る `@Composable` にする。判断は `ui/model/`（Android 非依存）へ置き、JVM テストで固定する。
+- 保存・停止は `ui/action/` の `AlarmListActions` / `AlarmEditActions` を通す。画面から `AlarmRepository` や `AlarmManager` を直接呼ばない。
+- 発火日時と `occurrence_id` の維持・更新は `ui/model/AlarmEditDraft` と `AlarmRules` の組で決める。画面側で条件分岐を書かない（AC17）。
+- 権限の可否は `PermissionStatus`（通知・チャンネル・正確なアラーム・重ねて表示）に集約し、バナーと S3 の両方で同じ値を使う（AC6 / AC9）。
+- 正確なアラームの許可回復時の復元は `ExactAlarmRecovery` を通し、同じ状態で繰り返し登録しない（AC6）。
+- 文言は `strings.xml` に置き、日本語のみ。`docs/screens.md` と同期する。
+
 ## 検証コマンド
 
 ```bash

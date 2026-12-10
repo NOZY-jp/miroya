@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">みろや</string>
-    <string name="placeholder_title">みろや</string>
-    <string name="placeholder_body">ここに画面を実装します。</string>
-    <string name="placeholder_note">プロジェクト骨格のみの状態です。</string>
-
     <!-- 通知 A（無音・自動振動なし）と発火中の前面サービス -->
     <string name="notification_channel_fire">アラーム（無音）</string>
     <string name="notification_channel_fire_description">発火中のお知らせです。音と自動の振動は出しません。</string>
@@ -14,6 +10,66 @@
     <string name="notification_default_label">アラーム</string>
     <string name="service_notification_title">アラームが発火中です</string>
     <string name="service_notification_text">通知または画面から停止できます</string>
+
+    <!-- S1 アラーム一覧 -->
+    <string name="list_title">アラーム</string>
+    <string name="list_add">アラームを追加</string>
+    <string name="list_add_content_description">新しいアラームを作る</string>
+    <string name="list_empty_title">アラームがありません</string>
+    <string name="list_empty_body">右下の＋から、鳴らしたい時刻を選んで追加できます。</string>
+    <string name="list_state_today">今日</string>
+    <string name="list_state_tomorrow">明日</string>
+    <string name="list_state_stopped">停止済み</string>
+    <string name="list_state_expired">期限切れ</string>
+    <string name="list_state_not_scheduled">予約できていません</string>
+    <string name="list_stop">停止</string>
+    <string name="list_switch_content_description">このアラームを有効にする</string>
+    <string name="list_open_permissions">設定</string>
+    <string name="banner_notifications">通知が許可されていません。タップして設定</string>
+    <string name="banner_channel">通知がオフになっています。タップして設定</string>
+    <string name="banner_exact_alarm">正確なアラームが許可されていません。時刻どおりに予約できません</string>
+    <string name="banner_overlay">重ねて表示が許可されていません。通知だけでお知らせします</string>
+    <string name="banner_no_route">画面の外で気づく手段がありません。通知か重ねて表示を許可してください</string>
+
+    <!-- S2 アラーム編集 -->
+    <string name="edit_title_new">新しいアラーム</string>
+    <string name="edit_title_existing">アラームを編集</string>
+    <string name="edit_time_label">時刻</string>
+    <string name="edit_mode_dial">時計盤</string>
+    <string name="edit_mode_keyboard">数字入力</string>
+    <string name="edit_preview">発火: %1$s</string>
+    <string name="edit_preview_nonexistent">この時刻は存在しません。%1$s に選び直してください</string>
+    <string name="edit_label">ラベル</string>
+    <string name="edit_label_placeholder">例: 薬を飲む</string>
+    <string name="edit_label_support">%1$d / 20 文字</string>
+    <string name="edit_how_to_ring">鳴らし方</string>
+    <string name="edit_vibrate_notification">通知のバイブ</string>
+    <string name="edit_vibrate_notification_note">通知を出したときに振動します</string>
+    <string name="edit_vibrate_overlay">オーバーレイのバイブ</string>
+    <string name="edit_vibrate_overlay_note">画面に表示したときに振動します</string>
+    <string name="edit_save">保存</string>
+    <string name="edit_delete">削除</string>
+    <string name="edit_delete_title">このアラームを削除しますか？</string>
+    <string name="edit_delete_confirm">削除</string>
+    <string name="edit_delete_cancel">キャンセル</string>
+    <string name="edit_discard_title">変更を保存していません</string>
+    <string name="edit_discard_confirm">破棄</string>
+    <string name="edit_discard_cancel">編集を続ける</string>
+    <string name="back_content_description">戻る</string>
+
+    <!-- S3 権限案内 -->
+    <string name="permissions_title">権限の確認</string>
+    <string name="permissions_intro">3つの権限を使います。許可しなくても一覧へ進めます。許可した機能だけが動きます。</string>
+    <string name="permissions_notifications">通知</string>
+    <string name="permissions_notifications_body">時刻になったことをお知らせするために使います。</string>
+    <string name="permissions_exact_alarm">正確なアラーム</string>
+    <string name="permissions_exact_alarm_body">指定した時刻ちょうどに動かすために使います。</string>
+    <string name="permissions_overlay">重ねて表示</string>
+    <string name="permissions_overlay_body">他のアプリを使っていても、止めるまで画面に表示するために使います。</string>
+    <string name="permissions_allow">許可する</string>
+    <string name="permissions_granted">許可済み</string>
+    <string name="permissions_continue">一覧へ進む</string>
+    <string name="permissions_no_route">通知と重ねて表示の両方が使えないと、画面の外で気づく手段がありません。</string>
 
     <!-- オーバーレイ B -->
     <string name="overlay_content_description">アラームの発火中です。停止するには停止ボタンを押してください。</string>
