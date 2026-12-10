@@ -37,8 +37,9 @@
 
 - 待機中のアラームも `FIRING` として記録する（同時刻に複数件が発火した場合を含む）。
 - 発火は `PENDING` → `FIRING` へ一度だけ。停止済み・期限切れは明示的な再予約で新しい `occurrence_id` を作る。
-- 再予約すると旧 `occurrence_id` の行は残る。発火要求が来たら「アラームの現在の `occurrence_id` と一致するか」と
-  「状態が `PENDING` か」を確認し、古い通知や無効化・削除直後の通知は発火しない（§4.1、AC3、AC17）。
+- 再予約すると旧 `occurrence_id` の行は残る。発火要求が来たら「アラームの現在の `occurrence_id` と一致するか」
+  「状態が `PENDING` か」「保存済みの `trigger_at` と届いた `trigger_at` が一致するか」を確認し、
+  古い通知・日時が食い違う通知・無効化や削除の直後の通知は発火しない（§4.1、AC3、AC17）。
 
 ## 振る舞いの置き場所
 
@@ -47,6 +48,7 @@
 | 単発の発火日時の決定（今日/翌日・DST 重複・DST 欠損） | `domain/SingleShotTriggerCalculator` | JVM 単体（`SingleShotTriggerCalculatorTest`） |
 | ラベル・振動のみの編集、再予約、無効化/再有効化、論理削除 | `domain/AlarmRules` | JVM 単体（`AlarmRulesTest`） |
 | 発火・停止・期限切れ・論理削除の判定（DB を問わない規則） | `domain/DefaultAlarmRepository` | JVM 単体（`AlarmRepositoryTest`、メモリ内 `AlarmStorage`） |
+| OS への予約登録・取消、発火通知の照合、再起動時の復元 | `alarm/`（[`alarm-scheduling.md`](alarm-scheduling.md)） | JVM 単体（`AlarmSchedulerTest` ほか）と AVD（`AlarmFireReceiverTest`） |
 | SQL とドメインモデルの変換 | `data/RoomAlarmStorage` / `AlarmDao` | AVD（`RoomAlarmRepositoryTest`） |
 
 ## スキーマの変更

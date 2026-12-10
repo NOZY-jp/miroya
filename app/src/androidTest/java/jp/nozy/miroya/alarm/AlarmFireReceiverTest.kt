@@ -1,6 +1,7 @@
 package jp.nozy.miroya.alarm
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -128,22 +129,59 @@ class AlarmFireReceiverTest {
     }
 
     @Test
-    fun manifestDeclaresExactAlarmBootReceiversAndNoNotificationPermissions() {
+    fun manifestDeclaresRestorePermissionsAndReceiversWithoutNotificationPermissions() {
+        // #4 の範囲の権限だけを宣言する（通知系は #5）。
         val packageManager = context.packageManager
-        assertEquals(
-            PackageManager.PERMISSION_GRANTED,
-            packageManager.checkPermission(Manifest.permission.SCHEDULE_EXACT_ALARM, context.packageName),
-        )
-        assertEquals(
-            PackageManager.PERMISSION_GRANTED,
-            packageManager.checkPermission(Manifest.permission.RECEIVE_BOOT_COMPLETED, context.packageName),
-        )
+        val requested = packageManager
+            .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions
+            ?.toList()
+            .orEmpty()
+
+        assertTrue(Manifest.permission.SCHEDULE_EXACT_ALARM in requested)
+        assertTrue(Manifest.permission.RECEIVE_BOOT_COMPLETED in requested)
+        assertTrue(Manifest.permission.POST_NOTIFICATIONS !in requested)
 
         val bootReceivers = packageManager.queryBroadcastReceivers(
             Intent(Intent.ACTION_BOOT_COMPLETED).setPackage(context.packageName),
             PackageManager.ResolveInfoFlags.of(0),
         )
         assertNotNull(bootReceivers.firstOrNull { it.activityInfo.name.endsWith("AlarmRestoreReceiver") })
-        assertTrue(bootReceivers.isNotEmpty())
+    }
+
+    @Test
+    fun restore_onDeviceExpiresPastReservationAndLeavesFuturePending() = runBlocking {
+        // AC4: 期限を過ぎた PENDING は期限切れ、未来の PENDING は予約できていなければ PENDING のまま。
+        repository.save(
+            Alarm(
+                id = "past",
+                occurrenceId = "occ-past",
+                triggerAt = now.minusSeconds(3600),
+                timeZone = tokyo,
+                updatedAt = now,
+            ),
+            now,
+        )
+        repository.save(
+            Alarm(
+                id = "future",
+                occurrenceId = "occ-future",
+                triggerAt = now.plusSeconds(3600),
+                timeZone = tokyo,
+                updatedAt = now,
+            ),
+            now,
+        )
+
+        val report = AlarmRuntime.restore(context, now)
+
+        assertEquals(AlarmState.EXPIRED, repository.get("past")!!.state)
+        assertEquals(AlarmState.PENDING, repository.get("future")!!.state)
+        val exactAllowed = context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        if (exactAllowed) {
+            assertEquals(1, report.scheduled)
+        } else {
+            assertEquals(1, report.blockedByPermission)
+        }
     }
 }

@@ -43,7 +43,7 @@ class DefaultAlarmRepository(private val storage: AlarmStorage) : AlarmRepositor
     override suspend fun occurrence(occurrenceId: String): AlarmOccurrence? =
         storage.occurrence(occurrenceId)
 
-    override suspend fun fire(occurrenceId: String, now: Instant): FireOutcome {
+    override suspend fun fire(occurrenceId: String, triggerAt: Instant, now: Instant): FireOutcome {
         val occurrence = storage.occurrence(occurrenceId) ?: return FireOutcome.STALE
         val alarm = storage.alarm(occurrence.alarmId) ?: return FireOutcome.STALE
 
@@ -51,6 +51,8 @@ class DefaultAlarmRepository(private val storage: AlarmStorage) : AlarmRepositor
         if (alarm.deletedAt != null) return FireOutcome.STALE
         if (!alarm.enabled) return FireOutcome.STALE
         if (alarm.occurrenceId != occurrenceId) return FireOutcome.STALE
+        // 保存済みの発火日時と届いた発火日時が違えば、取り違えた通知として発火しない。
+        if (occurrence.triggerAt != triggerAt || alarm.triggerAt != triggerAt) return FireOutcome.STALE
 
         return when (occurrence.state) {
             AlarmState.PENDING -> {

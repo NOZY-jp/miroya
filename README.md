@@ -21,6 +21,7 @@ Android ネイティブのリマインダーアプリ。確定仕様は [`docs/s
 ```
 app/src/main/java/jp/nozy/miroya/
 ├── MainActivity.kt        # 唯一の Activity。Compose のルート
+├── alarm/                 # AlarmManager 予約・発火レシーバー・再起動復元（docs/alarm-scheduling.md）
 ├── data/                  # Room のエンティティ・DAO・ストレージ実装
 ├── domain/                # 画面に依存しないロジック（発火日時計算・編集ルール・リポジトリ契約）
 └── ui/                    # Compose の画面・テーマ
@@ -55,6 +56,14 @@ AVD での永続化テスト（Room / SQLite）は `:app:connectedDebugAndroidTe
   （破壊的マイグレーションは使わない）。
 
 `local.properties` の `sdk.dir` は各自の環境で設定し、コミットしない（`.gitignore` 済み）。
+
+## アラームの予約・発火・復元
+
+- `AlarmManager.setAlarmClock` で正確な予約を登録し、無効化・削除・再予約では旧予約を取り消す（[`docs/alarm-scheduling.md`](docs/alarm-scheduling.md)）。
+- `SCHEDULE_EXACT_ALARM` が未許可でも保存はでき、予約は作らず「予約できていません」として扱う。
+- 発火通知は `alarm_id` / `occurrence_id` / `trigger_at` を DB と照合し、一致したときだけ `PENDING` → `FIRING` に一度だけ遷移する。
+  通知 A・オーバーレイ B・振動は #5 で `AlarmFireCoordinator` に接続する（現在は no-op）。
+- 再起動・権限回復・アプリ復帰時に `AlarmRestorer` が復元し、発火せずに過ぎた予約は期限切れにする。
 
 ## 秘密情報・音声について
 

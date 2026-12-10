@@ -27,8 +27,12 @@ interface AlarmRepository {
 
     suspend fun occurrence(occurrenceId: String): AlarmOccurrence?
 
-    /** 未発火から発火中へ一度だけ遷移する（AC3）。 */
-    suspend fun fire(occurrenceId: String, now: Instant): FireOutcome
+    /**
+     * 未発火から発火中へ一度だけ遷移する（AC3）。
+     *
+     * [triggerAt] は発火通知が持ってきた発火日時。保存済みの予約と一致しなければ発火しない（§4.1）。
+     */
+    suspend fun fire(occurrenceId: String, triggerAt: Instant, now: Instant): FireOutcome
 
     /** 停止。重複した停止でも結果は同じ（AC3）。 */
     suspend fun stop(occurrenceId: String, now: Instant): StopOutcome

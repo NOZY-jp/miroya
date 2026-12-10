@@ -169,7 +169,7 @@ class RoomAlarmRepositoryTest {
         repository.save(rescheduled, now)
 
         assertEquals(FireOutcome.STALE, repository.fire("occ-1", triggerAt, now))
-        assertEquals(FireOutcome.FIRED, repository.fire("occ-2", triggerAt.plusSeconds(86400)))
+        assertEquals(FireOutcome.FIRED, repository.fire("occ-2", triggerAt.plusSeconds(86400), now))
 
         val oldOccurrence = repository.occurrence("occ-1")
         assertNotNull(oldOccurrence)

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 正確な予約（§6）。未許可でも保存はでき、「予約できていません」として扱う。 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 再起動後の復元（初回ロック解除後に届く。Direct Boot には対応しない）。 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -16,6 +21,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 発火通知。アプリ内の予約からのみ届くのでエクスポートしない。 -->
+        <receiver
+            android:name=".alarm.AlarmFireReceiver"
+            android:exported="false" />
+
+        <!-- 再起動・正確なアラームの許可回復のときに予約を復元する。 -->
+        <receiver
+            android:name=".alarm.AlarmRestoreReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
