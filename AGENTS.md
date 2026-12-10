@@ -14,6 +14,14 @@
 - AGP 9 の内蔵 Kotlin を使う。`org.jetbrains.kotlin.android` は適用しない（AGP 9 の新 DSL と非互換）。Compose コンパイラは `org.jetbrains.kotlin.plugin.compose` を同じバージョンで適用する。
 - 依存のバージョンは `gradle/libs.versions.toml` だけで管理する。
 
+## データ層（仕様 §4.1）
+
+- 保存形式は `docs/data-model.md`。`alarms` テーブルは仕様の 11 列そのもの。発火状態は `alarm_occurrences`（`occurrence_id` 単位）。
+- Room を使う。コード生成は KSP（`com.google.devtools.ksp`）。スキーマは `app/schemas/` に出力し、コミットする。
+- **列を変えるときは** `MiroyaDatabase` の version を上げ、`Migration` を書いて `addMigrations(...)` に渡す。破壊的マイグレーション（`fallbackToDestructiveMigration`）は使わない。
+- ドメイン側（`Alarm`・`AlarmRules`・`SingleShotTriggerCalculator`・`AlarmRepository`）は Android に依存させない。規則は JVM 単体テストで固定する。
+- 発火・停止の規則は `DefaultAlarmRepository` に集約する。`AlarmStorage` の実装（Room / テスト用メモリ）に規則を分散させない。
+
 ## 検証コマンド
 
 ```bash
