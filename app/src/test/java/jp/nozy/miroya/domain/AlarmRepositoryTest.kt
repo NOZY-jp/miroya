@@ -19,6 +19,7 @@ class AlarmRepositoryTest {
 
     private val tokyo = ZoneId.of("Asia/Tokyo")
     private val now = Instant.parse("2026-12-10T00:00:00Z")
+    private val triggerAt = Instant.parse("2026-12-10T03:00:00Z")
     private lateinit var repository: AlarmRepository
 
     @Before
@@ -77,17 +78,28 @@ class AlarmRepositoryTest {
         val saved = alarm()
         repository.save(saved, now)
 
-        assertEquals(FireOutcome.FIRED, repository.fire(saved.occurrenceId, now))
+        assertEquals(FireOutcome.FIRED, repository.fire(saved.occurrenceId, saved.triggerAt, now))
         assertEquals(AlarmState.FIRING, repository.get("alarm-1")!!.state)
-        assertEquals(FireOutcome.ALREADY_FIRING, repository.fire(saved.occurrenceId, now))
+        assertEquals(FireOutcome.ALREADY_FIRING, repository.fire(saved.occurrenceId, saved.triggerAt, now))
         assertEquals(AlarmState.FIRING, repository.get("alarm-1")!!.state)
+    }
+
+    @Test
+    fun fire_whenTriggerAtDoesNotMatch_isStale() = runBlocking {
+        // §4.1: 保存済みの発火日時と届いた発火日時が違えば発火しない（古い通知の取り違え防止）。
+        val saved = alarm()
+        repository.save(saved, now)
+
+        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, saved.triggerAt.plusSeconds(60), now))
+        assertEquals(AlarmState.PENDING, repository.get("alarm-1")!!.state)
+        assertEquals(FireOutcome.FIRED, repository.fire(saved.occurrenceId, saved.triggerAt, now))
     }
 
     @Test
     fun fire_whenOccurrenceIsUnknown_isStale() = runBlocking {
         repository.save(alarm(), now)
 
-        assertEquals(FireOutcome.STALE, repository.fire("occ-unknown", now))
+        assertEquals(FireOutcome.STALE, repository.fire("occ-unknown", triggerAt, now))
     }
 
     @Test
@@ -95,7 +107,7 @@ class AlarmRepositoryTest {
         val disabled = alarm(enabled = false)
         repository.save(disabled, now)
 
-        assertEquals(FireOutcome.STALE, repository.fire(disabled.occurrenceId, now))
+        assertEquals(FireOutcome.STALE, repository.fire(disabled.occurrenceId, disabled.triggerAt, now))
         assertEquals(AlarmState.PENDING, repository.get("alarm-1")!!.state)
     }
 
@@ -105,7 +117,7 @@ class AlarmRepositoryTest {
         val deleted = alarm(deletedAt = now)
         repository.save(deleted, now)
 
-        assertEquals(FireOutcome.STALE, repository.fire(deleted.occurrenceId, now))
+        assertEquals(FireOutcome.STALE, repository.fire(deleted.occurrenceId, deleted.triggerAt, now))
     }
 
     @Test
@@ -125,8 +137,8 @@ class AlarmRepositoryTest {
             now,
         )
 
-        assertEquals(FireOutcome.STALE, repository.fire("occ-1", now))
-        assertEquals(FireOutcome.FIRED, repository.fire("occ-2", now))
+        assertEquals(FireOutcome.STALE, repository.fire("occ-1", triggerAt, now))
+        assertEquals(FireOutcome.FIRED, repository.fire("occ-2", Instant.parse("2026-12-11T03:00:00Z"), now))
         assertEquals("occ-2", repository.get("alarm-1")!!.occurrenceId)
     }
 
@@ -148,7 +160,7 @@ class AlarmRepositoryTest {
         repository.save(saved, now)
 
         assertEquals(StopOutcome.STOPPED, repository.stop(saved.occurrenceId, now))
-        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, now))
+        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, saved.triggerAt, now))
     }
 
     @Test
@@ -159,7 +171,7 @@ class AlarmRepositoryTest {
 
         assertTrue(repository.expire(saved.occurrenceId, now.plusSeconds(60)))
         assertEquals(AlarmState.EXPIRED, repository.get("alarm-1")!!.state)
-        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, now.plusSeconds(120)))
+        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, saved.triggerAt, now.plusSeconds(120)))
     }
 
     @Test
@@ -179,8 +191,8 @@ class AlarmRepositoryTest {
 
         assertEquals("occ-reserved", rescheduled.occurrenceId)
         assertEquals(AlarmState.PENDING, repository.get("alarm-1")!!.state)
-        assertEquals(FireOutcome.STALE, repository.fire("occ-1", now))
-        assertEquals(FireOutcome.FIRED, repository.fire("occ-reserved", now))
+        assertEquals(FireOutcome.STALE, repository.fire("occ-1", triggerAt, now))
+        assertEquals(FireOutcome.FIRED, repository.fire("occ-reserved", Instant.parse("2026-12-11T03:00:00Z"), now))
     }
 
     @Test
@@ -214,7 +226,7 @@ class AlarmRepositoryTest {
         repository.save(saved, now)
 
         repository.save(AlarmRules.disabled(saved, now), now)
-        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, now))
+        assertEquals(FireOutcome.STALE, repository.fire(saved.occurrenceId, saved.triggerAt, now))
 
         val reenabled = AlarmRules.enableAgain(repository.get("alarm-1")!!, now.plusSeconds(30), { "unused" })
         assertTrue(reenabled is EnableAgainResult.Enabled)
@@ -223,7 +235,7 @@ class AlarmRepositoryTest {
 
         assertEquals(saved.occurrenceId, repository.get("alarm-1")!!.occurrenceId)
         assertEquals(saved.triggerAt, repository.get("alarm-1")!!.triggerAt)
-        assertEquals(FireOutcome.FIRED, repository.fire(saved.occurrenceId, now.plusSeconds(60)))
+        assertEquals(FireOutcome.FIRED, repository.fire(saved.occurrenceId, saved.triggerAt, now.plusSeconds(60)))
     }
 
     @Test
