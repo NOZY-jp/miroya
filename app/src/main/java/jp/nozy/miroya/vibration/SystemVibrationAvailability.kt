@@ -7,6 +7,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import jp.nozy.miroya.notification.SystemNotificationAvailability
+import jp.nozy.miroya.overlay.OverlayAvailability
 import jp.nozy.miroya.overlay.SystemOverlayAvailability
 
 /**
@@ -14,7 +15,10 @@ import jp.nozy.miroya.overlay.SystemOverlayAvailability
  *
  * 判定そのものは [VibrationPolicy] が持つ。ここは Android の値を集めるだけ。
  */
-class SystemVibrationAvailability(context: Context) : VibrationAvailabilitySource {
+class SystemVibrationAvailability(
+    context: Context,
+    private val overlayAvailability: OverlayAvailability = SystemOverlayAvailability(context),
+) : VibrationAvailabilitySource {
 
     private val app = context.applicationContext
     private val vibrator: Vibrator? = app.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -22,7 +26,6 @@ class SystemVibrationAvailability(context: Context) : VibrationAvailabilitySourc
     private val notificationManager: NotificationManager? =
         app.getSystemService(NotificationManager::class.java)
     private val notificationAvailability = SystemNotificationAvailability(app)
-    private val overlayAvailability = SystemOverlayAvailability(app)
 
     override fun current(): VibrationAvailability = VibrationAvailability(
         hasVibrator = vibrator?.hasVibrator() == true,

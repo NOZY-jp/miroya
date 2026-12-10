@@ -64,10 +64,20 @@ class AlarmForegroundCoordinator(
         if (wasQueued && queue.isEmpty()) service.stop()
     }
 
+    /**
+     * いまの先頭を表示し直す（ロック解除や設定変更のあと）。
+     *
+     * 振動は触らない。再表示で振動が増えないようにするため（AC14）。
+     */
+    suspend fun refreshActive() {
+        val alarm = queue.active?.alarm ?: return
+        overlay.onActive(alarm)
+    }
+
     private suspend fun apply(change: ActiveChange) {
         when (change) {
             is ActiveChange.Promoted -> {
-                change.previousOccurrenceId?.let { overlay.hide(it) }
+                // 先頭の入れ替えは同じ窓の中身を差し替える（閉じて開き直さない）。
                 val alarm = change.item.alarm
                 overlay.onActive(alarm)
                 vibration.onActiveChanged(

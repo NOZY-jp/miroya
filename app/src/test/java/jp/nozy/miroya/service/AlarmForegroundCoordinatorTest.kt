@@ -101,8 +101,9 @@ class AlarmForegroundCoordinatorTest {
 
         harness.coordinator.stop("occ-a")
 
+        // 先頭の入れ替えは同じ窓の中身を差し替えるので、閉じて開き直さない。
         assertEquals(listOf("occ-a", "occ-b"), harness.overlay.shown.map { it.occurrenceId })
-        assertEquals(listOf("occ-a"), harness.overlay.hidden)
+        assertTrue(harness.overlay.hidden.isEmpty())
         assertEquals(2, harness.engine.pulses.size)
         assertEquals("occ-b", harness.vibration.activeTarget?.occurrenceId)
         assertEquals("occ-b", harness.coordinator.active?.occurrenceId)
@@ -117,6 +118,7 @@ class AlarmForegroundCoordinatorTest {
 
         assertNull(harness.coordinator.active)
         assertNull(harness.vibration.activeTarget)
+        assertEquals(listOf("occ-a"), harness.overlay.hidden)
         assertEquals(1, harness.service.stops)
 
         harness.scheduler.advanceTo(120_000)
@@ -134,6 +136,25 @@ class AlarmForegroundCoordinatorTest {
         assertEquals(1, harness.service.stops)
         assertEquals(listOf("occ-a"), harness.notifier.cancelled.distinct())
         assertNull(harness.coordinator.active)
+    }
+
+    @Test
+    fun refreshActiveReShowsTheOverlayWithoutNewVibration() = runBlocking {
+        // ロック解除などで B を出し直すときも、振動は増やさない（AC14）。
+        fire(alarm("a"))
+
+        harness.coordinator.refreshActive()
+
+        assertEquals(listOf("occ-a", "occ-a"), harness.overlay.shown.map { it.occurrenceId })
+        assertEquals(1, harness.engine.pulses.size)
+    }
+
+    @Test
+    fun refreshActiveWithoutFiringDoesNothing() = runBlocking {
+        harness.coordinator.refreshActive()
+
+        assertTrue(harness.overlay.shown.isEmpty())
+        assertTrue(harness.engine.pulses.isEmpty())
     }
 
     @Test

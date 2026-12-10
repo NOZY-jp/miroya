@@ -9,6 +9,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import jp.nozy.miroya.R
+import jp.nozy.miroya.alarm.AlarmRuntime
 import jp.nozy.miroya.notification.SystemAlarmNotifier
 
 /**
@@ -19,19 +20,31 @@ import jp.nozy.miroya.notification.SystemAlarmNotifier
  */
 class AlarmForegroundService : Service() {
 
+    private var stateWatcher: AlarmStateChangeWatcher? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         SystemAlarmNotifier(this).ensureChannels()
+
+        // 発火中だけ端末モード・DND・ロック解除の変化を購読する（AC15 / AC2）。
+        stateWatcher = AlarmStateChangeWatcher(
+            registrar = ContextReceiverRegistrar(this),
+            onConditionsChanged = { AlarmRuntime.recheckVibrationConditions(applicationContext) },
+            onUserPresent = { AlarmRuntime.refreshOverlay(applicationContext) },
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        stateWatcher?.start()
         startForeground(NOTIFICATION_ID, buildNotification(this))
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        stateWatcher?.stop()
+        stateWatcher = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
