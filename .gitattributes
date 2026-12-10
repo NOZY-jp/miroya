@@ -1,0 +1,18 @@
+# 改行コードの統一（Windows のチェックアウトでも gradlew が Linux/macOS CI で動くようにする）
+* text=auto eol=lf
+
+# Windows 用スクリプトは CRLF を保つ
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# シェルスクリプトは LF 固定
+*.sh text eol=lf
+gradlew text eol=lf
+
+# バイナリは変換しない
+*.jar binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.keystore binary
+*.jks binary
