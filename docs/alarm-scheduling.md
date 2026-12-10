@@ -13,7 +13,7 @@
 | `alarm/AlarmFireIntent` | 発火通知の Intent 契約（`alarm_id` / `occurrence_id` / `trigger_at`） |
 | `alarm/AlarmFireReceiver` | 発火通知を受け、`AlarmFireUseCase` に渡す |
 | `alarm/AlarmFireUseCase` | DB の最新状態と照合し、合致したら `PENDING` → `FIRING` に 1 度だけ遷移させる |
-| `alarm/AlarmFireCoordinator` | 発火後の処理（通知 A・オーバーレイ B・振動）への境界。**#5 で実装を接続する** |
+| `alarm/AlarmFireCoordinator` | 発火後の処理（通知 A・オーバーレイ B・振動）への境界。実装は `service/AlarmForegroundCoordinator` |
 | `alarm/AlarmRestorer` | 再起動・権限回復・アプリ復帰時の復元 |
 | `alarm/AlarmRestoreReceiver` | `BOOT_COMPLETED` と `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` を受けて復元する |
 
@@ -61,7 +61,10 @@
 
 通知（`POST_NOTIFICATIONS`）・オーバーレイ（`SYSTEM_ALERT_WINDOW`）は #5 / #7 で追加する。
 
-## #5 でつなぐ場所
+## 発火後の処理（#5 で接続済み）
 
-`AlarmFireReceiver` → `AlarmFireUseCase` → **`AlarmFireCoordinator.onFired(alarm)`**。
-現在は `NoOpAlarmFireCoordinator` が入っており、状態遷移だけが動く。
+`AlarmFireReceiver` → `AlarmFireUseCase` → `AlarmFireCoordinator.onFired(alarm)` →
+`service/AlarmForegroundCoordinator`（通知 A・順次発火キュー・振動・前面サービス）。
+詳細は [`notification-vibration.md`](notification-vibration.md)。
+
+停止は `alarm/AlarmStopUseCase` に集約し、通知の「停止」・オーバーレイ B の停止・発火中の無効化・削除が同じ道を通る。

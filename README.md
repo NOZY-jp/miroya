@@ -22,6 +22,10 @@ Android ネイティブのリマインダーアプリ。確定仕様は [`docs/s
 app/src/main/java/jp/nozy/miroya/
 ├── MainActivity.kt        # 唯一の Activity。Compose のルート
 ├── alarm/                 # AlarmManager 予約・発火レシーバー・再起動復元（docs/alarm-scheduling.md）
+├── notification/          # 無音の通知 A と「停止」レシーバー（docs/notification-vibration.md）
+├── service/               # 順次発火キューと発火中だけ動く前面サービス
+├── vibration/             # 単一振動コントローラ（1 秒パターン・30 秒周期）
+├── overlay/               # オーバーレイ B の境界（表示本体は #6）
 ├── data/                  # Room のエンティティ・DAO・ストレージ実装
 ├── domain/                # 画面に依存しないロジック（発火日時計算・編集ルール・リポジトリ契約）
 └── ui/                    # Compose の画面・テーマ
@@ -64,6 +68,13 @@ AVD での永続化テスト（Room / SQLite）は `:app:connectedDebugAndroidTe
 - 発火通知は `alarm_id` / `occurrence_id` / `trigger_at` を DB と照合し、一致したときだけ `PENDING` → `FIRING` に一度だけ遷移する。
   通知 A・オーバーレイ B・振動は #5 で `AlarmFireCoordinator` に接続する（現在は no-op）。
 - 再起動・権限回復・アプリ復帰時に `AlarmRestorer` が復元し、発火せずに過ぎた予約は期限切れにする。
+
+## 発火中の表示と振動
+
+- 発火した全件に無音の通知 A を出し、その通知の「停止」で 1 件だけ止める（[`docs/notification-vibration.md`](docs/notification-vibration.md)）。
+- 同時刻の複数発火は発火日時順・同時刻なら登録順の先頭 1 件だけをオーバーレイ B と振動の対象にし、停止すると次の 1 件へ移る。
+- 振動は 1 秒パターンを 30 秒ごとに 1 回。経路（A/B）と各スイッチ、端末モード（通常／バイブのみ／サイレント／DND）で可否を決め、音は一切出さない。
+- 発火中は前面サービスで画面から独立して維持する。オーバーレイ B の表示本体は #6。
 
 ## 秘密情報・音声について
 

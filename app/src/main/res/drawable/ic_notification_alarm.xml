@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知の小アイコン（白の単色）。音を出さないアラームの通知に使う。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2C10.9,2 10,2.9 10,4L10,4.6C7.7,5.6 6,7.9 6,10.6L6,15L4,17L4,18L20,18L20,17L18,15L18,10.6C18,7.9 16.3,5.6 14,4.6L14,4C14,2.9 13.1,2 12,2zM12,22C13.1,22 14,21.1 14,20L10,20C10,21.1 10.9,22 12,22z" />
+</vector>

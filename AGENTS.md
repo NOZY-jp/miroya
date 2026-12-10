@@ -30,6 +30,14 @@
 - 発火の照合条件（削除・無効・`occurrence_id` 一致・`trigger_at` 一致・`PENDING`）を緩めない（AC3 / AC10 / AC17）。
 - 電池最適化の除外要求はしない（§6）。音声は出さない（AC5）。
 
+## 通知・振動層（`notification/`・`service/`・`vibration/`、仕様 §2・§3・§5）
+
+- 通知 A は無音（`setSound(null, null)`）・自動振動なし。音声 API と音声リソースは追加しない（AC5）。振動は `VibrationController` だけが指示する。
+- 振動の可否は `VibrationPolicy` に集約する。経路（A/B）× スイッチ × 端末モードの判定を画面や Android 実装へ散らさない。
+- 1 周期 1 パターンを守る。発火・再表示・重複イベントで再生を増やさない（AC14）。30 秒周期に `AlarmManager` を使わない。
+- 停止は `AlarmStopUseCase` に集約し、通知の停止・発火中の無効化・削除を同じ道にする（AC3 / AC11）。DND の例外要求や設定の書き換えはしない（AC15）。
+- オーバーレイ B の表示本体は #6。`OverlayPresenter` の境界だけを用意し、ここで WindowManager を触らない。
+
 ## 検証コマンド
 
 ```bash

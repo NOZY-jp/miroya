@@ -25,9 +25,12 @@ class MainActivity : ComponentActivity() {
                 MiroyaPlaceholderScreen()
             }
         }
+
         // アプリ復帰時の再点検（AC4 / AC6）。再起動時と同じ復元処理を 1 回走らせる。
         lifecycleScope.launch {
             AlarmRuntime.restore(applicationContext, Instant.now())
         }
+        // 通知・重ね表示・端末モードが変わっている可能性があるので振動の可否を判定し直す（AC12 / AC15）。
+        AlarmRuntime.recheckVibrationConditions(applicationContext)
     }
 }

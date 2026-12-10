@@ -4,4 +4,14 @@
     <string name="placeholder_title">みろや</string>
     <string name="placeholder_body">ここに画面を実装します。</string>
     <string name="placeholder_note">プロジェクト骨格のみの状態です。</string>
+
+    <!-- 通知 A（無音・自動振動なし）と発火中の前面サービス -->
+    <string name="notification_channel_fire">アラーム（無音）</string>
+    <string name="notification_channel_fire_description">発火中のお知らせです。音と自動の振動は出しません。</string>
+    <string name="notification_channel_service">アラーム発火中の状態</string>
+    <string name="notification_channel_service_description">発火中だけ出す常駐の状態通知です。</string>
+    <string name="notification_stop">停止</string>
+    <string name="notification_default_label">アラーム</string>
+    <string name="service_notification_title">アラームが発火中です</string>
+    <string name="service_notification_text">通知または画面から停止できます</string>
 </resources>

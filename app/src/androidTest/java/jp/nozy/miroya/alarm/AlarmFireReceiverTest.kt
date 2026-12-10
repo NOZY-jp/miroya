@@ -140,7 +140,6 @@ class AlarmFireReceiverTest {
 
         assertTrue(Manifest.permission.SCHEDULE_EXACT_ALARM in requested)
         assertTrue(Manifest.permission.RECEIVE_BOOT_COMPLETED in requested)
-        assertTrue(Manifest.permission.POST_NOTIFICATIONS !in requested)
 
         val bootReceivers = packageManager.queryBroadcastReceivers(
             Intent(Intent.ACTION_BOOT_COMPLETED).setPackage(context.packageName),
