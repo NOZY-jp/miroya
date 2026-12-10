@@ -5,6 +5,13 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- 再起動後の復元（初回ロック解除後に届く。Direct Boot には対応しない）。 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 通知 A（無音）。未許可でも落とさず、振動の可否判定に使う。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 振動（§5）。音声は使わない。 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 発火中だけ動く前面サービス。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -26,6 +33,21 @@
         <receiver
             android:name=".alarm.AlarmFireReceiver"
             android:exported="false" />
+
+        <!-- 通知 A の「停止」。アプリ内の通知からのみ届く。 -->
+        <receiver
+            android:name=".notification.AlarmStopReceiver"
+            android:exported="false" />
+
+        <!-- 発火中だけ動く前面サービス。音は出さず、停止経路と振動の維持だけを担う。 -->
+        <service
+            android:name=".service.AlarmForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a firing alarm's stop path and 30-second vibration cycle alive while it is firing. Silent, no audio playback." />
+        </service>
 
         <!-- 再起動・正確なアラームの許可回復のときに予約を復元する。 -->
         <receiver
