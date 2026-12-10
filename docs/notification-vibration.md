@@ -18,7 +18,7 @@
 | `vibration/VibrationPolicy` | 経路 × スイッチ × 端末モードから振動の可否を決める |
 | `vibration/SystemVibrationAvailability` | 端末モード・振動設定・DND と経路の可否を読む |
 | `vibration/HandlerPulseScheduler` | Handler による 1 回だけの遅延実行（`AlarmManager` は使わない） |
-| `overlay/OverlayPresenter` | オーバーレイ B の境界。**#6 で実装**（現在は no-op） |
+| `overlay/OverlayController` | オーバーレイ B の表示制御と停止経路（[`overlay.md`](overlay.md)） |
 
 ## 通知 A（§2・§3、AC1 / AC5 / AC11）
 
@@ -48,7 +48,12 @@
 - 30 秒周期は Handler で回し、正確なアラームの繰り返し登録はしない。
 - 独自の状態通知（チャンネル `alarm_service`、`IMPORTANCE_LOW`・無音）を 1 件だけ出す。音は出さない。
 
-## #6 / #7 でつなぐ場所
+## 端末状態の変化（#6 で追加）
 
-- `overlay/OverlayPresenter` の実装（WindowManager の表示）と `SYSTEM_ALERT_WINDOW` の許可導線。
+- 発火中は `service/AlarmStateChangeWatcher` が端末モード・DND・ロック解除を購読する。
+  モードと DND の変化では振動を再判定して即時に打ち切り、ロック解除ではオーバーレイ B を表示し直す。
+
+## #7 でつなぐ場所
+
 - 3 画面 UI（一覧・編集・設定）から `AlarmRuntime.scheduleCoordinator` / `AlarmStopUseCase` を呼ぶ。
+- S3 で `SYSTEM_ALERT_WINDOW` の許可導線と未許可バナーを出す。

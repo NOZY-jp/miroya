@@ -14,4 +14,8 @@
     <string name="notification_default_label">アラーム</string>
     <string name="service_notification_title">アラームが発火中です</string>
     <string name="service_notification_text">通知または画面から停止できます</string>
+
+    <!-- オーバーレイ B -->
+    <string name="overlay_content_description">アラームの発火中です。停止するには停止ボタンを押してください。</string>
+    <string name="overlay_stop_description">このアラームを停止します</string>
 </resources>

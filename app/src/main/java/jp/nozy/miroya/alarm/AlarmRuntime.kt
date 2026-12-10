@@ -4,8 +4,11 @@ import android.content.Context
 import jp.nozy.miroya.data.AlarmRepositories
 import jp.nozy.miroya.domain.AlarmRepository
 import jp.nozy.miroya.notification.SystemAlarmNotifier
-import jp.nozy.miroya.overlay.NoOpOverlayPresenter
+import jp.nozy.miroya.overlay.OverlayAvailability
+import jp.nozy.miroya.overlay.OverlayController
 import jp.nozy.miroya.overlay.OverlayPresenter
+import jp.nozy.miroya.overlay.SystemOverlayAvailability
+import jp.nozy.miroya.overlay.WindowManagerOverlayWindow
 import jp.nozy.miroya.service.AlarmFireQueue
 import jp.nozy.miroya.service.AlarmForegroundCoordinator
 import jp.nozy.miroya.service.AndroidForegroundServiceController
@@ -15,6 +18,10 @@ import jp.nozy.miroya.vibration.ElapsedRealtimeClock
 import jp.nozy.miroya.vibration.HandlerPulseScheduler
 import jp.nozy.miroya.vibration.SystemVibrationAvailability
 import jp.nozy.miroya.vibration.VibrationController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
@@ -31,8 +38,36 @@ object AlarmRuntime {
 
     fun notifier(context: Context): SystemAlarmNotifier = SystemAlarmNotifier(context)
 
-    /** オーバーレイ B の表示。#6 で実装する。 */
-    fun overlay(): OverlayPresenter = NoOpOverlayPresenter
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
+    private var overlay: OverlayController? = null
+
+    /** オーバーレイ B の表示制御（プロセスで 1 つ）。 */
+    fun overlayController(context: Context): OverlayController {
+        overlay?.let { return it }
+        val app = context.applicationContext
+        return synchronized(this) {
+            overlay ?: OverlayController(
+                window = WindowManagerOverlayWindow(app),
+                availability = SystemOverlayAvailability(app),
+                onStopRequested = { occurrenceId ->
+                    // B の「停止」も通知 A と同じ停止経路を通す（AC3 / AC11）。
+                    appScope.launch { stopUseCase(app).stop(occurrenceId, Instant.now()) }
+                },
+            ).also { overlay = it }
+        }
+    }
+
+    fun overlay(context: Context): OverlayPresenter = overlayController(context)
+
+    /**
+     * 実際に B を出せるか（設定の許可とロック解除、直近の表示失敗を反映）。
+     *
+     * 振動の可否（AC12）もこの値を見る。
+     */
+    fun overlayAvailability(context: Context): OverlayAvailability =
+        OverlayAvailability { overlayController(context).canShowOverlay() }
 
     fun foregroundService(context: Context): ForegroundServiceController =
         AndroidForegroundServiceController(context.applicationContext)
@@ -52,7 +87,10 @@ object AlarmRuntime {
             engine = AndroidVibrationEngine(context.applicationContext),
             scheduler = HandlerPulseScheduler(),
             clock = ElapsedRealtimeClock,
-            availability = SystemVibrationAvailability(context.applicationContext),
+            availability = SystemVibrationAvailability(
+                context.applicationContext,
+                overlayAvailability(context.applicationContext),
+            ),
         ).also { vibrationController = it }
     }
 
@@ -60,7 +98,7 @@ object AlarmRuntime {
         repository = repository(context),
         notifier = notifier(context),
         service = foregroundService(context),
-        overlay = overlay(),
+        overlay = overlay(context),
         vibration = vibration(context),
         queue = queue(),
     )
@@ -86,5 +124,11 @@ object AlarmRuntime {
     /** 端末モードや通知・重複表示の状態が変わったときの再判定（AC12 / AC15）。 */
     fun recheckVibrationConditions(context: Context) {
         vibration(context).onConditionsChanged()
+    }
+
+    /** ロック解除などで B を出せるようになったときの表示し直し（AC2）。 */
+    fun refreshOverlay(context: Context) {
+        val app = context.applicationContext
+        appScope.launch { firingCoordinator(app).refreshActive() }
     }
 }

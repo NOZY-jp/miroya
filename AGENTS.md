@@ -36,7 +36,9 @@
 - 振動の可否は `VibrationPolicy` に集約する。経路（A/B）× スイッチ × 端末モードの判定を画面や Android 実装へ散らさない。
 - 1 周期 1 パターンを守る。発火・再表示・重複イベントで再生を増やさない（AC14）。30 秒周期に `AlarmManager` を使わない。
 - 停止は `AlarmStopUseCase` に集約し、通知の停止・発火中の無効化・削除を同じ道にする（AC3 / AC11）。DND の例外要求や設定の書き換えはしない（AC15）。
-- オーバーレイ B の表示本体は #6。`OverlayPresenter` の境界だけを用意し、ここで WindowManager を触らない。
+- オーバーレイ B は `OverlayController`（可否判断・1 窓）と `OverlayWindow`（表示の実行）に分ける。可否判断を Android 実装へ散らさない。
+- 停止は必ず `AlarmStopUseCase` を通す。B の「停止」・通知 A の「停止」・無効化・削除で別々の後始末を書かない（AC3 / AC11）。
+- 見た目の規則（暗色半透明・時刻 1/3・停止 64dp・閉じない）は `OverlayDesign` に置き、`docs/overlay.md` と同期する。
 
 ## 検証コマンド
 

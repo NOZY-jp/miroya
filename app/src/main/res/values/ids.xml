@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- オーバーレイ B の View を参照するための ID（テストと今後の更新で使う）。 -->
+    <item name="overlay_root" type="id" />
+    <item name="overlay_time" type="id" />
+    <item name="overlay_label" type="id" />
+    <item name="overlay_stop" type="id" />
+</resources>

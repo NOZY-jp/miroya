@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 振動（§5）。音声は使わない。 -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- オーバーレイ B（重ね表示）。許可が無い場合は通知 A の経路だけを使う。 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- 発火中だけ動く前面サービス。 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
