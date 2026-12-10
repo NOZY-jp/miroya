@@ -46,7 +46,15 @@ class AlarmForegroundCoordinator(
 
         notifier.post(alarm)
         if (wasEmpty) service.start()
-        apply(change)
+
+        // 既に先頭がいる状態で、それより前の 1 件が届いて先頭が入れ替わった場合（同時発火の到着順逆転）は、
+        // 同じ発火バッチの振動を再開しない（AC8 / AC14）。
+        if (!wasEmpty && change is ActiveChange.Promoted) {
+            overlay.onActive(change.item.alarm)
+            vibration.onActiveInserted(change.item.alarm.toVibrationTarget())
+        } else {
+            apply(change)
+        }
     }
 
     /**
@@ -80,13 +88,7 @@ class AlarmForegroundCoordinator(
                 // 先頭の入れ替えは同じ窓の中身を差し替える（閉じて開き直さない）。
                 val alarm = change.item.alarm
                 overlay.onActive(alarm)
-                vibration.onActiveChanged(
-                    VibrationTarget(
-                        occurrenceId = alarm.occurrenceId,
-                        vibrateNotification = alarm.vibrateNotification,
-                        vibrateOverlay = alarm.vibrateOverlay,
-                    ),
-                )
+                vibration.onActiveChanged(alarm.toVibrationTarget())
             }
 
             is ActiveChange.Cleared -> {
@@ -97,4 +99,10 @@ class AlarmForegroundCoordinator(
             ActiveChange.Unchanged -> Unit
         }
     }
+
+    private fun jp.nozy.miroya.domain.Alarm.toVibrationTarget(): VibrationTarget = VibrationTarget(
+        occurrenceId = occurrenceId,
+        vibrateNotification = vibrateNotification,
+        vibrateOverlay = vibrateOverlay,
+    )
 }

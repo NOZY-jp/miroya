@@ -14,9 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.lifecycleScope
 import jp.nozy.miroya.alarm.AlarmRuntime
-import jp.nozy.miroya.alarm.ExactAlarmRecovery
 import jp.nozy.miroya.notification.SystemAlarmNotifier
 import jp.nozy.miroya.ui.MiroyaApp
 import jp.nozy.miroya.ui.MiroyaDependencies
@@ -26,8 +24,6 @@ import jp.nozy.miroya.ui.model.PermissionIssue
 import jp.nozy.miroya.ui.permission.AndroidPermissionStatusSource
 import jp.nozy.miroya.ui.permission.SharedPreferencesFirstRunStore
 import jp.nozy.miroya.ui.theme.MiroyaTheme
-import kotlinx.coroutines.launch
-import java.time.Instant
 
 /**
  * アプリの唯一の Activity。
@@ -50,7 +46,8 @@ class MainActivity : ComponentActivity() {
         )
         val permissionStatus = AndroidPermissionStatusSource(this)
         val firstRunStore = SharedPreferencesFirstRunStore(this)
-        val recovery = ExactAlarmRecovery { at -> AlarmRuntime.restore(this, at) }
+        // 復元はプロセスで 1 つの入り口に寄せる（起動・回転で二重に走らせない、AC6）。
+        val recovery = AlarmRuntime.exactAlarmRecovery(this)
 
         setContent {
             MiroyaTheme {
@@ -91,10 +88,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // 再起動直後の復元（AC4 / AC6）。画面側の復帰時点検と合わせて 1 度だけ登録し直す。
-        lifecycleScope.launch {
-            AlarmRuntime.restore(applicationContext, Instant.now())
-        }
+        // 起動時の復元は画面の初回読み直し（ExactAlarmRecovery）に任せる（AC4 / AC6）。
+        // ここで別に呼ぶと、許可済みの起動で 2 回、回転のたびに 1 回増えてしまう。
         // 通知・重ね表示・端末モードが変わっている可能性があるので振動の可否を判定し直す（AC12 / AC15）。
         AlarmRuntime.recheckVibrationConditions(applicationContext)
     }

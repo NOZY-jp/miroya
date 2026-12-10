@@ -15,6 +15,8 @@ enum class AlarmScheduleLabel {
     DATE,
     STOPPED,
     EXPIRED,
+    /** 発火前に無効にした行。「停止済み」（鳴って止めた）とは区別する。 */
+    OFF,
     NOT_SCHEDULED,
 }
 
@@ -63,8 +65,9 @@ object AlarmRows {
         val schedule = when {
             // 発火中は停止ボタンで示すので、無効・停止済みの文言は出さない。
             isFiring -> dayLabel(date, today)
-            alarm.state == AlarmState.STOPPED || !alarm.enabled -> AlarmScheduleLabel.STOPPED
+            alarm.state == AlarmState.STOPPED -> AlarmScheduleLabel.STOPPED
             alarm.state == AlarmState.EXPIRED -> AlarmScheduleLabel.EXPIRED
+            !alarm.enabled -> AlarmScheduleLabel.OFF
             alarm.occurrenceId in unscheduled -> AlarmScheduleLabel.NOT_SCHEDULED
             else -> dayLabel(date, today)
         }

@@ -162,6 +162,7 @@ private fun stateText(schedule: AlarmScheduleLabel): Int = when (schedule) {
     AlarmScheduleLabel.TOMORROW -> R.string.list_state_tomorrow
     AlarmScheduleLabel.STOPPED -> R.string.list_state_stopped
     AlarmScheduleLabel.EXPIRED -> R.string.list_state_expired
+    AlarmScheduleLabel.OFF -> R.string.list_state_off
     AlarmScheduleLabel.NOT_SCHEDULED -> R.string.list_state_not_scheduled
 }
 
