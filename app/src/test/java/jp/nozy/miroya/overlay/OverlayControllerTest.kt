@@ -152,6 +152,28 @@ class OverlayControllerTest {
     }
 
     @Test
+    fun stopAfterPromotionTargetsTheNewHead() = runBlocking {
+        // AC8 / AC11: 先頭が交代したら、B の停止は「いま表示中の 1 件」に作用する。
+        controller.onActive(alarm("a"))
+        controller.onActive(alarm("b"))
+
+        window.pressStop()
+
+        assertEquals(listOf("occ-b"), stopRequests)
+    }
+
+    @Test
+    fun stopAfterBeingHiddenDoesNothing() = runBlocking {
+        // 窓が無いときの停止操作は何もしない。
+        controller.onActive(alarm("a"))
+        controller.hide("occ-a")
+
+        window.pressStop()
+
+        assertTrue(stopRequests.isEmpty())
+    }
+
+    @Test
     fun hidesWhenPermissionOrUnlockStateIsLost() = runBlocking {
         // AC15 / AC2: 表示できなくなったら黙って取り下げる（通知 A は残る）。
         controller.onActive(alarm("a"))

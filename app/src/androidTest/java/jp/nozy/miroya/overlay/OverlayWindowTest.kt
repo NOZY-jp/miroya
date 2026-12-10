@@ -14,6 +14,7 @@ import jp.nozy.miroya.domain.Alarm
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -194,6 +195,69 @@ class OverlayWindowTest {
             assertFalse(window.show(alarm) {})
             assertFalse(window.isShowing)
             window.hide()
+        }
+    }
+
+    @Test
+    fun stopAfterPromotionTargetsTheShownAlarm() {
+        // AC8 / AC11: 昇格後に実窓の「停止」を押すと、いま表示中の 1 件が停止対象になる。
+        setOverlayPermission(true)
+        unlock()
+        try {
+            val stopped = mutableListOf<String>()
+            val window = WindowManagerOverlayWindow(context)
+            val controller = OverlayController(
+                window = window,
+                availability = OverlayAvailability { true },
+                onStopRequested = { stopped += it },
+            )
+
+            kotlinx.coroutines.runBlocking {
+                controller.onActive(alarm)
+                controller.onActive(alarm.copy(occurrenceId = "occ-b"))
+            }
+
+            instrumentation.runOnMainSync {
+                window.currentView()?.stopButton?.performClick()
+            }
+
+            assertEquals(listOf("occ-b"), stopped)
+            kotlinx.coroutines.runBlocking { controller.hide("occ-b") }
+            assertFalse(window.isShowing)
+        } finally {
+            setOverlayPermission(false)
+        }
+    }
+
+    @Test
+    fun showsUpdatesAndHidesFromABackgroundThread() {
+        // 受信・復元・停止はバックグラウンドスレッドから来る。窓の操作はメインスレッドで完了させる。
+        setOverlayPermission(true)
+        unlock()
+        try {
+            val window = WindowManagerOverlayWindow(context)
+            var showResult = false
+            var stopped = 0
+            val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+
+            val worker = Thread {
+                try {
+                    showResult = window.show(alarm) { stopped += 1 }
+                    window.update(alarm.copy(occurrenceId = "occ-2"))
+                    window.hide()
+                } catch (t: Throwable) {
+                    failure.set(t)
+                }
+            }
+            worker.start()
+            worker.join(10_000)
+
+            assertNull("バックグラウンドからの操作で例外が起きた: ${failure.get()}", failure.get())
+            assertTrue("バックグラウンドからの addView が失敗した", showResult)
+            assertFalse(window.isShowing)
+            assertEquals(0, stopped)
+        } finally {
+            setOverlayPermission(false)
         }
     }
 }
