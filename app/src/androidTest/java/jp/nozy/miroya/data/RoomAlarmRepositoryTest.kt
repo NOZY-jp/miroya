@@ -30,6 +30,7 @@ class RoomAlarmRepositoryTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val tokyo = ZoneId.of("Asia/Tokyo")
     private val now = Instant.parse("2026-12-10T00:00:00Z")
+    private val triggerAt = Instant.parse("2026-12-10T03:00:00Z")
 
     private lateinit var database: MiroyaDatabase
     private lateinit var repository: AlarmRepository
@@ -128,26 +129,26 @@ class RoomAlarmRepositoryTest {
     fun fireOnceThenDuplicateStopIsIdempotent() = runBlocking {
         repository.save(alarm(), now)
 
-        assertEquals(FireOutcome.FIRED, repository.fire("occ-1", now))
-        assertEquals(FireOutcome.ALREADY_FIRING, repository.fire("occ-1", now))
+        assertEquals(FireOutcome.FIRED, repository.fire("occ-1", triggerAt, now))
+        assertEquals(FireOutcome.ALREADY_FIRING, repository.fire("occ-1", triggerAt, now))
         assertEquals(AlarmState.FIRING, repository.get("alarm-1")!!.state)
 
         assertEquals(StopOutcome.STOPPED, repository.stop("occ-1", now))
         assertEquals(StopOutcome.ALREADY_STOPPED, repository.stop("occ-1", now))
         assertEquals(AlarmState.STOPPED, repository.get("alarm-1")!!.state)
-        assertEquals(FireOutcome.STALE, repository.fire("occ-1", now))
+        assertEquals(FireOutcome.STALE, repository.fire("occ-1", triggerAt, now))
     }
 
     @Test
     fun fireStateSurvivesReopen() = runBlocking {
         repository.save(alarm(), now)
-        repository.fire("occ-1", now)
+        repository.fire("occ-1", triggerAt, now)
 
         val reopened = openDatabase()
         try {
             val reloaded = AlarmRepository.create(RoomAlarmStorage(reopened.alarmDao()))
             assertEquals(AlarmState.FIRING, reloaded.get("alarm-1")!!.state)
-            assertEquals(FireOutcome.ALREADY_FIRING, reloaded.fire("occ-1", now))
+            assertEquals(FireOutcome.ALREADY_FIRING, reloaded.fire("occ-1", triggerAt, now))
         } finally {
             reopened.close()
         }
@@ -167,8 +168,8 @@ class RoomAlarmRepositoryTest {
         )
         repository.save(rescheduled, now)
 
-        assertEquals(FireOutcome.STALE, repository.fire("occ-1", now))
-        assertEquals(FireOutcome.FIRED, repository.fire("occ-2", now))
+        assertEquals(FireOutcome.STALE, repository.fire("occ-1", triggerAt, now))
+        assertEquals(FireOutcome.FIRED, repository.fire("occ-2", triggerAt.plusSeconds(86400), now))
 
         val oldOccurrence = repository.occurrence("occ-1")
         assertNotNull(oldOccurrence)
@@ -261,7 +262,7 @@ class RoomAlarmRepositoryTest {
 
         assertTrue(repository.expire("occ-1", now.plusSeconds(60)))
         assertEquals(AlarmState.EXPIRED, repository.get("alarm-1")!!.state)
-        assertEquals(FireOutcome.STALE, repository.fire("occ-1", now.plusSeconds(120)))
+        assertEquals(FireOutcome.STALE, repository.fire("occ-1", triggerAt, now.plusSeconds(120)))
     }
 
     private companion object {

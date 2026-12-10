@@ -4,8 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import jp.nozy.miroya.alarm.AlarmRuntime
 import jp.nozy.miroya.ui.MiroyaPlaceholderScreen
 import jp.nozy.miroya.ui.theme.MiroyaTheme
+import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
  * アプリの唯一の Activity。
@@ -20,6 +24,10 @@ class MainActivity : ComponentActivity() {
             MiroyaTheme {
                 MiroyaPlaceholderScreen()
             }
+        }
+        // アプリ復帰時の再点検（AC4 / AC6）。再起動時と同じ復元処理を 1 回走らせる。
+        lifecycleScope.launch {
+            AlarmRuntime.restore(applicationContext, Instant.now())
         }
     }
 }

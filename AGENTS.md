@@ -22,6 +22,14 @@
 - ドメイン側（`Alarm`・`AlarmRules`・`SingleShotTriggerCalculator`・`AlarmRepository`）は Android に依存させない。規則は JVM 単体テストで固定する。
 - 発火・停止の規則は `DefaultAlarmRepository` に集約する。`AlarmStorage` の実装（Room / テスト用メモリ）に規則を分散させない。
 
+## アラーム層（`alarm/`、仕様 §4・§6）
+
+- 予約は `AlarmScheduler`、保存・削除との整合は `AlarmScheduleCoordinator` を通す。画面から `AlarmManager` を直接呼ばない。
+- `AlarmManager` を包むのは `AlarmClockGateway` だけ。規則（未許可・対象外・取消）は `AlarmScheduler` に置き、フェイクで JVM テストする。
+- 発火は `AlarmFireReceiver` → `AlarmFireUseCase` → `AlarmFireCoordinator` の順。通知 A・オーバーレイ B・振動は **#5 で `AlarmFireCoordinator` の実装を接続する**（#4 の範囲外）。
+- 発火の照合条件（削除・無効・`occurrence_id` 一致・`trigger_at` 一致・`PENDING`）を緩めない（AC3 / AC10 / AC17）。
+- 電池最適化の除外要求はしない（§6）。音声は出さない（AC5）。
+
 ## 検証コマンド
 
 ```bash
