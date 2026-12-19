@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import jp.nozy.miroya.MainActivity
 import jp.nozy.miroya.data.AlarmRepositories
+import jp.nozy.miroya.domain.Alarm
+import jp.nozy.miroya.domain.AlarmState
 import jp.nozy.miroya.ui.FakeAlarmRepository
 import jp.nozy.miroya.ui.permission.SharedPreferencesFirstRunStore
 import org.junit.After
@@ -35,10 +37,11 @@ class ExactAlarmRestoreOnceTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val now = Instant.parse("2026-12-10T00:00:00Z")
+    private val repository = FakeAlarmRepository()
 
     @Before
     fun prepare() {
-        AlarmRepositories.overrideForTest(FakeAlarmRepository())
+        AlarmRepositories.overrideForTest(repository)
         SharedPreferencesFirstRunStore(context).markPermissionsShown()
         grantExactAlarm()
         AlarmRuntime.resetRestoreCountForTest()
@@ -113,5 +116,31 @@ class ExactAlarmRestoreOnceTest {
                 AlarmRuntime.restoreCountForTest(),
             )
         }
+    }
+
+    @Test
+    fun deniedFirstCheckStillExpiresPastPendingThroughRuntime() {
+        // AC4: 正確なアラーム未許可のコールドスタートでも、初回の復元で期限切れを反映する。
+        runBlocking {
+            repository.save(
+                Alarm(
+                    id = "past",
+                    occurrenceId = "occ-past",
+                    triggerAt = now.minusSeconds(60),
+                    timeZone = java.time.ZoneId.of("Asia/Tokyo"),
+                    updatedAt = now,
+                    state = AlarmState.PENDING,
+                ),
+                now,
+            )
+        }
+        val freshRecovery = ExactAlarmRecovery { at -> AlarmRuntime.restore(context, at) }
+        AlarmRuntime.resetRestoreCountForTest()
+
+        val report = runBlocking { freshRecovery.onResume(exactAlarmGranted = false, now = now) }
+
+        assertEquals(1, AlarmRuntime.restoreCountForTest())
+        assertEquals(1, report?.expired)
+        assertEquals(AlarmState.EXPIRED, runBlocking { repository.get("past")?.state })
     }
 }
