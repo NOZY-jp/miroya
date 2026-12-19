@@ -27,7 +27,10 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                AlarmRuntime.restore(appContext, Instant.now())
+                // 起動・権限回復・画面復帰で同じ入口を使い、プロセス生存中の二重復元を防ぐ。
+                val exactGranted = appContext.getSystemService(AlarmManager::class.java)
+                    ?.canScheduleExactAlarms() == true
+                AlarmRuntime.exactAlarmRecovery(appContext).onResume(exactGranted, Instant.now())
             } finally {
                 pending.finish()
             }
