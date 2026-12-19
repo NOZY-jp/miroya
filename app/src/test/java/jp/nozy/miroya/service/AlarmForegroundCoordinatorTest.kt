@@ -77,6 +77,25 @@ class AlarmForegroundCoordinatorTest {
     }
 
     @Test
+    fun simultaneousFiresArrivingOutOfOrderKeepOnePulseForTheHead() = runBlocking {
+        // 実機では同時刻の 2 件のうち登録順が後の 1 件が先に処理されることがある。
+        // その後で登録順が先の 1 件が届いても、先頭は登録順の先頭に替わり、振動は二重に再生しない（AC8 / AC14）。
+        val a = alarm("a")
+        val b = alarm("b")
+        repository.save(a, now)
+        repository.save(b, now.plusSeconds(1))
+        repository.fire(b.occurrenceId, b.triggerAt, now)
+        harness.coordinator.onFired(b)
+        repository.fire(a.occurrenceId, a.triggerAt, now)
+        harness.coordinator.onFired(a)
+
+        assertEquals("occ-a", harness.coordinator.active?.occurrenceId)
+        assertEquals(listOf("occ-b", "occ-a"), harness.overlay.shown.map { it.occurrenceId })
+        assertEquals("同時発火の振動は 1 回だけ", 1, harness.engine.pulses.size)
+        assertEquals("occ-a", harness.vibration.activeTarget?.occurrenceId)
+    }
+
+    @Test
     fun stoppingWaitingAlarmKeepsFirstAlarmVibrating() = runBlocking {
         // AC8: 待機中の 1 件を通知から止めても先頭の振動は続ける。
         fire(alarm("a"))

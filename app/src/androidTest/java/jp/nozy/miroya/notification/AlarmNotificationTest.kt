@@ -83,6 +83,20 @@ class AlarmNotificationTest {
             it.id == SystemAlarmNotifier.notificationIdFor(occurrenceId)
         }
 
+    private fun awaitNotification(
+        occurrenceId: String,
+        present: Boolean,
+        timeoutMillis: Long = 5_000,
+    ): android.service.notification.StatusBarNotification? {
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        while (System.currentTimeMillis() < deadline) {
+            val current = ourNotification(occurrenceId)
+            if ((current != null) == present) return current
+            Thread.sleep(50)
+        }
+        return ourNotification(occurrenceId)
+    }
+
     private fun awaitState(repository: AlarmRepository, occurrenceId: String, expected: AlarmState) {
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
@@ -109,7 +123,7 @@ class AlarmNotificationTest {
 
         notifier.post(alarm)
 
-        val posted = ourNotification(alarm.occurrenceId)
+        val posted = awaitNotification(alarm.occurrenceId, present = true)
         assertNotNull(posted)
         assertEquals(SystemAlarmNotifier.CHANNEL_FIRE, posted!!.notification.channelId)
         assertEquals(Notification.CATEGORY_ALARM, posted.notification.category)
@@ -136,12 +150,13 @@ class AlarmNotificationTest {
         notifier.post(alarm)
         notifier.post(other)
 
-        val action = ourNotification(alarm.occurrenceId)!!.notification.actions!!.first()
+        val action = awaitNotification(alarm.occurrenceId, present = true)!!
+            .notification.actions!!.first()
         action.actionIntent.send()
 
         awaitState(repository, alarm.occurrenceId, AlarmState.STOPPED)
-        assertNull(ourNotification(alarm.occurrenceId))
-        assertNotNull(ourNotification(other.occurrenceId))
+        assertNull(awaitNotification(alarm.occurrenceId, present = false))
+        assertNotNull(awaitNotification(other.occurrenceId, present = true))
         assertEquals(AlarmState.FIRING, repository.occurrence(other.occurrenceId)?.state)
     }
 
@@ -153,7 +168,8 @@ class AlarmNotificationTest {
         repository.fire(alarm.occurrenceId, triggerAt, triggerAt)
         notifier.post(alarm)
 
-        val action = ourNotification(alarm.occurrenceId)!!.notification.actions!!.first()
+        val action = awaitNotification(alarm.occurrenceId, present = true)!!
+            .notification.actions!!.first()
         action.actionIntent.send()
         awaitState(repository, alarm.occurrenceId, AlarmState.STOPPED)
 
@@ -161,7 +177,7 @@ class AlarmNotificationTest {
         Thread.sleep(300)
 
         assertEquals(AlarmState.STOPPED, repository.occurrence(alarm.occurrenceId)?.state)
-        assertNull(ourNotification(alarm.occurrenceId))
+        assertNull(awaitNotification(alarm.occurrenceId, present = false))
     }
 
     @Test

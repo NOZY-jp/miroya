@@ -48,6 +48,8 @@ class AlarmFireReceiverTest {
 
     @After
     fun tearDown() {
+        // 実ブロードキャストで発火した項目を止め、共有キューと前面サービスを次のテストへ持ち越さない。
+        runBlocking { AlarmRuntime.stopUseCase(context).stop("occ-1", now.plusSeconds(2)) }
         AlarmRepositories.overrideForTest(null)
         database.close()
     }

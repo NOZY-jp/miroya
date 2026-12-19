@@ -1,6 +1,7 @@
 package jp.nozy.miroya.alarm
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import jp.nozy.miroya.data.AlarmRepositories
 import jp.nozy.miroya.domain.AlarmRepository
 import jp.nozy.miroya.notification.SystemAlarmNotifier
@@ -117,9 +118,36 @@ object AlarmRuntime {
 
     fun restorer(context: Context): AlarmRestorer = AlarmRestorer(repository(context), scheduler(context))
 
+    @Volatile
+    private var exactAlarmRecoveryInstance: ExactAlarmRecovery? = null
+
+    /**
+     * 起動時の復元の入り口（プロセスで 1 つ）。
+     *
+     * 画面は Activity の再生成（回転）のたびに作り直されるが、復元はプロセスで 1 回に固定する（AC6）。
+     */
+    fun exactAlarmRecovery(context: Context): ExactAlarmRecovery =
+        exactAlarmRecoveryInstance ?: synchronized(this) {
+            exactAlarmRecoveryInstance ?: ExactAlarmRecovery { at -> restore(context.applicationContext, at) }
+                .also { exactAlarmRecoveryInstance = it }
+        }
+
+    private val restoreCount = java.util.concurrent.atomic.AtomicInteger()
+
     /** 再起動・権限回復・アプリ復帰時の復元。 */
-    suspend fun restore(context: Context, now: Instant): RestoreReport =
-        restorer(context).restore(now)
+    suspend fun restore(context: Context, now: Instant): RestoreReport {
+        restoreCount.incrementAndGet()
+        return restorer(context).restore(now)
+    }
+
+    /** 復元が走った回数（AVD テストで二重実行を検出する）。 */
+    @VisibleForTesting
+    fun restoreCountForTest(): Int = restoreCount.get()
+
+    @VisibleForTesting
+    fun resetRestoreCountForTest() {
+        restoreCount.set(0)
+    }
 
     /** 端末モードや通知・重複表示の状態が変わったときの再判定（AC12 / AC15）。 */
     fun recheckVibrationConditions(context: Context) {

@@ -154,7 +154,7 @@ class AlarmListScreenTest {
     fun showsTheSwitchStateOfDisabledAlarms() {
         setContent(alarms = listOf(alarm("a", Instant.parse("2026-12-10T03:00:00Z"), enabled = false)))
 
-        composeRule.onNodeWithText(str(R.string.list_state_stopped)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.list_state_off)).assertIsDisplayed()
         composeRule.onNode(isToggleable()).assertIsOff()
     }
 

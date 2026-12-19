@@ -21,6 +21,7 @@
     <string name="list_state_tomorrow">明日</string>
     <string name="list_state_stopped">停止済み</string>
     <string name="list_state_expired">期限切れ</string>
+    <string name="list_state_off">オフ</string>
     <string name="list_state_not_scheduled">予約できていません</string>
     <string name="list_stop">停止</string>
     <string name="list_switch_content_description">このアラームを有効にする</string>

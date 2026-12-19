@@ -3,10 +3,11 @@ package jp.nozy.miroya.alarm
 import java.time.Instant
 
 /**
- * 正確なアラームの許可が戻ったときの復元（仕様 §1・§6、AC6）。
+ * 起動時と、正確なアラームの許可が戻ったときの復元（仕様 §1・§6、AC4 / AC6）。
  *
- * 初回と、未許可から許可に変わったときだけ [restore] を呼ぶ。同じ状態が続く間は何もしないので、
- * 画面復帰のたびに予約を登録し直すことはない（同じ予約は置き換わるが、無駄な登録を避ける）。
+ * 初回チェックは許可状態に関係なく [restore] を呼ぶ。未許可でも期限切れへの更新は必要で、
+ * 未来分の予約登録だけを [AlarmRestorer] 側が未許可としてブロックする。
+ * 同じ状態が続く間は何もしないので、画面復帰のたびに予約を登録し直すことはない。
  */
 class ExactAlarmRecovery(private val restore: suspend (Instant) -> RestoreReport) {
 
@@ -15,7 +16,8 @@ class ExactAlarmRecovery(private val restore: suspend (Instant) -> RestoreReport
     suspend fun onResume(exactAlarmGranted: Boolean, now: Instant): RestoreReport? {
         val previous = lastGranted
         lastGranted = exactAlarmGranted
-        if (!exactAlarmGranted || previous == true) return null
+        val shouldRestore = previous == null || (previous == false && exactAlarmGranted)
+        if (!shouldRestore) return null
         return restore(now)
     }
 }

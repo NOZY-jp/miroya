@@ -57,6 +57,31 @@ class VibrationController(
     }
 
     /**
+     * 到着順が前後した同時発火で、すでに動いている先頭より前の 1 件が届いたときの差し替え。
+     *
+     * 発火バッチですでにパルスを再生・予約済みなら、そのパルスを維持して二重再生しない（AC8 / AC14）。
+     * 直前の先頭が振動対象でなかった場合だけ、新しい先頭の初回パルスを即時に始める。
+     */
+    fun onActiveInserted(target: VibrationTarget) {
+        val current = activeTarget
+        if (current != null && current.occurrenceId == target.occurrenceId) {
+            activeTarget = target
+            return
+        }
+
+        activeTarget = target
+        if (!VibrationPolicy.allows(target, availability.current())) {
+            stopPulse()
+            return
+        }
+        if (isPulsing || pulseStartedAtMillis != null) return
+
+        cancelTick()
+        nextPulseAtMillis = clock.elapsedMillis()
+        runTick()
+    }
+
+    /**
      * 端末モード・経路の可否が変わったときに呼ぶ（AC12 / AC15）。
      *
      * 抑止されたら再生中の振動を打ち切る。抑止が解けたときに再生中でも予約済みでもなければ、

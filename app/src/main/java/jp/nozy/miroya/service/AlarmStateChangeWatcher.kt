@@ -88,7 +88,9 @@ class ContextReceiverRegistrar(
             }
         }
 
-        ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // USER_PRESENT は SystemUI（別アプリ UID）から届くため、NOT_EXPORTED では受信できない。
+        // 対象は保護されたシステムブロードキャストだけなので EXPORTED で登録する（Android 14）。
+        ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
 
         return WatcherRegistration { runCatching { app.unregisterReceiver(receiver) } }
     }

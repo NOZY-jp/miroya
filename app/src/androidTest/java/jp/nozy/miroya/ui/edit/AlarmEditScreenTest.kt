@@ -16,6 +16,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -117,7 +118,7 @@ class AlarmEditScreenTest {
         composeRule.onNodeWithTag(TAG_VIBRATE_NOTIFICATION).assertIsOn()
         composeRule.onNodeWithTag(TAG_VIBRATE_OVERLAY).assertIsOn()
 
-        composeRule.onNodeWithTag(TAG_VIBRATE_OVERLAY).performClick()
+        composeRule.onNodeWithTag(TAG_VIBRATE_OVERLAY).performScrollTo().performClick()
 
         composeRule.onNodeWithTag(TAG_VIBRATE_NOTIFICATION).assertIsOn()
         composeRule.onNodeWithTag(TAG_VIBRATE_OVERLAY).assertIsOff()

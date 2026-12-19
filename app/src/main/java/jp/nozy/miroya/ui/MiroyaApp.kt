@@ -1,5 +1,6 @@
 package jp.nozy.miroya.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -124,6 +125,13 @@ fun MiroyaApp(
         highlightOccurrenceId = highlight,
     )
 
+    // S3 を閉じるときは戻るキーでも「一覧へ進む」と同じ扱いにする（初回案内を済みにする）。
+    val closePermissions: () -> Unit = {
+        dependencies.firstRunStore.markPermissionsShown()
+        screen = MiroyaScreen.AlarmList
+        scope.launch { refreshPermissions() }
+    }
+
     val openList: () -> Unit = {
         editing = null
         draft = null
@@ -215,22 +223,16 @@ fun MiroyaApp(
             }
         }
 
-        is MiroyaScreen.Permissions -> PermissionScreen(
-            status = status,
-            onRequest = onRequestPermission,
-            onContinue = {
-                dependencies.firstRunStore.markPermissionsShown()
-                screen = MiroyaScreen.AlarmList
-                scope.launch { refreshPermissions() }
-            },
-            modifier = modifier,
-            showClose = !current.firstRun,
-            onClose = {
-                // 初回でも「一覧へ進む」と同じ扱いにする（許可しなくても進める）。
-                dependencies.firstRunStore.markPermissionsShown()
-                screen = MiroyaScreen.AlarmList
-                scope.launch { refreshPermissions() }
-            },
-        )
+        is MiroyaScreen.Permissions -> {
+            BackHandler { closePermissions() }
+            PermissionScreen(
+                status = status,
+                onRequest = onRequestPermission,
+                onContinue = closePermissions,
+                modifier = modifier,
+                showClose = !current.firstRun,
+                onClose = closePermissions,
+            )
+        }
     }
 }
